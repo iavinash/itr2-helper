@@ -17,6 +17,8 @@
     --amber-soft: #f3e6d2;
     --flag: #B33A3A;
     --flag-soft: #fbe9e9;
+    --warn: #9A6B15;
+    --warn-soft: #faf1de;
   }
   body { background: var(--paper); font-family: 'Inter', sans-serif; color: #24262b; }
   .font-serif-display { font-family: 'Source Serif 4', serif; }
@@ -55,6 +57,11 @@
   .needs-review {
     background: var(--flag-soft);
     border-left: 3px solid var(--flag);
+  }
+
+  .warning-banner {
+    background: var(--warn-soft);
+    border-left: 3px solid var(--warn);
   }
 
   ::-webkit-scrollbar { height: 6px; width: 6px; }
@@ -150,8 +157,8 @@
   <!-- ===================== RESULTS DASHBOARD ===================== -->
   <section id="results-section" class="mt-10 hidden">
 
-    <div id="warnings-banner" class="hidden mb-6 paper-card rounded-lg needs-review p-4">
-      <p class="text-sm font-medium text-[color:var(--flag)] mb-1">Please review before filing</p>
+    <div id="warnings-banner" class="hidden mb-6 paper-card rounded-lg warning-banner p-4">
+      <p class="text-sm font-medium text-[color:var(--warn)] mb-1">Please review before filing</p>
       <ul id="warnings-list" class="text-xs text-gray-700 list-disc list-inside space-y-1"></ul>
     </div>
 

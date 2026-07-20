@@ -397,12 +397,14 @@ public class CheatSheetService {
      * (they belong to a different year's return) but are surfaced as a warning
      * so nothing gets silently lost track of across years.
      *
-     * ENTITY GROUPING: "LTI Shares" and "NatWest Group Ordinary Shares of GBP
-     * 1.0769" are treated as the SAME underlying foreign asset (both ultimately
-     * settle in the same listed company's stock) — this is an assumption, since
-     * we can't independently verify the equity-plan structure from transaction
-     * data alone, and is called out explicitly to the user rather than asserted
-     * silently.
+     * ENTITY GROUPING: equity plans sometimes label the same underlying stock
+     * differently depending on transaction type (e.g. a plan-specific name for
+     * vesting transactions vs. the formal listed-company name for dividends).
+     * This method treats all distinct instrument names found in the file as
+     * ONE holding, but does NOT assert which one is the "real" company name —
+     * see {@link #deriveEntityName} — that's surfaced to the user as an
+     * assumption to verify, never asserted as fact, since a generic tool has
+     * no way to independently confirm a specific person's employer/stock.
      *
      * DIVIDEND REINVESTMENT: since this ledger has no distinct "Purchase"/DRIP
      * transaction, reinvestment is inferred by walking transactions in date
@@ -428,12 +430,14 @@ public class CheatSheetService {
         LocalDate firstVestingDateInYear = null;
         int inferredReinvestmentEvents = 0;
         java.util.Map<Integer, Integer> otherYearTxCounts = new java.util.TreeMap<>();
+        java.util.LinkedHashSet<String> distinctInstruments = new java.util.LinkedHashSet<>();
 
         for (EquatePlusTransactionParser.Transaction t : allTx) {
             if (t.date == null) {
                 sheet.getWarnings().add("EquatePlus: a transaction (" + t.orderReference + ") has no readable date and was skipped entirely — check it manually against the portal.");
                 continue;
             }
+            if (t.instrument != null && !t.instrument.isBlank()) distinctInstruments.add(t.instrument.trim());
             int txYear = t.date.getYear();
             boolean inTargetYear = txYear == calendarYear;
             if (!inTargetYear) otherYearTxCounts.merge(txYear, 1, Integer::sum);
@@ -467,26 +471,30 @@ public class CheatSheetService {
             fa.setApplicable(true);
 
             ScheduleFA.ForeignEquityHolding holding = new ScheduleFA.ForeignEquityHolding();
-            holding.setEntityName("NatWest Group plc (assumed — verify: file mixes 'LTI Shares' and 'NatWest Group Ordinary Shares' as one holding)");
-            holding.setCountryName("United Kingdom");
-            holding.setCountryCode(guessCountryCode("United Kingdom"));
+            holding.setEntityName(deriveEntityName(distinctInstruments));
+            holding.setCountryName("(country not stated in this file — verify against your grant/offer letter)");
+            holding.setCountryCode("— (verify Schedule FA country code once entity/country is confirmed)");
             holding.setAcquisitionDate(firstVestingDateInYear);
             holding.setNumberOfShares(runningShares); // running balance AS OF the last transaction processed, not necessarily 31-Dec of the target year
             holding.setNeedsReview(true);
 
             List<String> notes = new ArrayList<>();
+            if (distinctInstruments.size() > 1) {
+                notes.add("This file uses " + distinctInstruments.size() + " different instrument names (" + String.join(", ", distinctInstruments)
+                        + ") that were treated as ONE underlying holding — verify that's correct (equity plans sometimes label the same stock differently depending on transaction type, but this is an assumption, not a confirmed fact from the data).");
+            }
             if (yearVestingSharesAdded.compareTo(BigDecimal.ZERO) > 0) {
-                notes.add("Vesting this calendar year added " + yearVestingSharesAdded + " shares, cost basis (Quantity+Net units) x execution price = GBP "
-                        + yearVestingCostGbp + " — convert to INR using the SBI TT buying rate on the vesting date(s).");
+                notes.add("Vesting this calendar year added " + yearVestingSharesAdded + " shares, cost basis (Quantity+Net units) x execution price = "
+                        + yearVestingCostGbp + " in the transaction currency — convert to INR using the SBI TT buying rate on the vesting date(s).");
             }
             if (yearDividendIncomeGbp.compareTo(BigDecimal.ZERO) > 0) {
-                notes.add("Dividend income this calendar year: GBP " + yearDividendIncomeGbp
-                        + " — report as foreign dividend income (Schedule OS / Schedule FSI) in addition to Schedule FA, and convert to INR at the SBI TT buying rate for each dividend date.");
+                notes.add("Dividend income this calendar year: " + yearDividendIncomeGbp
+                        + " (transaction currency) — report as foreign dividend income (Schedule OS / Schedule FSI) in addition to Schedule FA, and convert to INR at the SBI TT buying rate for each dividend date.");
             }
             if (inferredReinvestmentEvents > 0) {
                 notes.add("Dividend reinvestment detected (the running share count grows between dividend dates by more than known vesting alone) — the closing/peak share count below already reflects that, but the exact reinvestment DATE and PRICE aren't in this export; if you need those precisely, check EquatePlus's Holdings or year-end statement.");
             }
-            notes.add("Peak value during the calendar year isn't derivable from a transaction list (would need a full price history) — check your EquatePlus Holdings/valuation statement for the actual peak, or estimate using (share count at each point) x (NatWest share price on that date).");
+            notes.add("Peak value during the calendar year isn't derivable from a transaction list (would need a full price history) — check your EquatePlus Holdings/valuation statement for the actual peak, or estimate using (share count at each point) x (the underlying share's price on that date).");
             holding.setReviewNote(String.join(" ", notes));
 
             fa.getHoldings().add(holding);
@@ -514,6 +522,23 @@ public class CheatSheetService {
     private String ayForCalendarYear(int calendarYear) {
         int fyStart = calendarYear + 1;
         return fyStart + "-" + String.valueOf((fyStart + 1) % 100);
+    }
+
+    /**
+     * Picks a best-guess entity name from whatever instrument names actually
+     * appear in the uploaded file — NEVER a hardcoded company, since this
+     * method has to work for any user's equity plan, not just one person's.
+     * Heuristic: prefer the longest distinct name (plan-internal labels like
+     * "LTI Shares" or "RSU Award" tend to be short and generic; the formal
+     * listed-company share name tends to be longer and more descriptive) —
+     * but this is only ever a starting guess, always paired with a review
+     * note listing every distinct name found so the user can confirm it.
+     */
+    private String deriveEntityName(java.util.LinkedHashSet<String> distinctInstruments) {
+        if (distinctInstruments.isEmpty()) return "(entity name not found in file — verify manually)";
+        if (distinctInstruments.size() == 1) return distinctInstruments.iterator().next();
+        return distinctInstruments.stream().max(Comparator.comparingInt(String::length)).orElse(distinctInstruments.iterator().next())
+                + " (best guess — see review note)";
     }
 
     private String guessCountryCode(String country) {
