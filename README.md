@@ -10,6 +10,18 @@ portal, and is not a substitute for a CA.** It's a reference sheet you keep
 open next to the official utility while you fill it in by hand.
 
 ---
+## 1. Architecture overview
 
-
-
+```
+ ┌─────────────────────┐        multipart/form-data         ┌──────────────────────────┐
+ │  index.html (SPA)   │  ───────────────────────────────►  │  FilingController        │
+ │  vanilla JS + fetch  │                                     │  (Spring Boot REST)      │
+ │  Tailwind (CDN)      │  ◄───────────────────────────────  │  /api/generate           │
+ └─────────────────────┘        JSON (ItrCheatSheet)          │  /api/export/pdf         │
+                                                               │  /api/export/excel       │
+                                                               └────────────┬─────────────┘
+                                                                            │
+                                                                  ┌─────────▼─────────┐
+                                                                  │ CheatSheetService  │  ← all tax-schedule
+                                                                  │ (mapping engine)   │    mapping logic lives
+                                                                  └─────────┬──────────┘    ONLY here
