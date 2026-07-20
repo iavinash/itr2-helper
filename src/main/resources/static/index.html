@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ITR-2 Helper — Filing Cheat Sheet Generator</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1B2A4A;
+    --ink-light: #33456b;
+    --paper: #FAF8F3;
+    --paper-line: #e4ddcd;
+    --amber: #A9762F;
+    --amber-soft: #f3e6d2;
+    --flag: #B33A3A;
+    --flag-soft: #fbe9e9;
+  }
+  body { background: var(--paper); font-family: 'Inter', sans-serif; color: #24262b; }
+  .font-serif-display { font-family: 'Source Serif 4', serif; }
+  .font-mono { font-family: 'IBM Plex Mono', monospace; }
+
+  .paper-card {
+    background: #fff;
+    border: 1px solid var(--paper-line);
+    box-shadow: 0 1px 2px rgba(27,42,74,0.06);
+  }
+
+  /* dotted fill-in line, like a paper tax form field */
+  .form-line {
+    border-bottom: 1.5px dotted #9aa3b5;
+    min-width: 2rem;
+  }
+
+  .schedule-tab {
+    border-bottom: 3px solid transparent;
+    color: #6b7280;
+  }
+  .schedule-tab.active {
+    border-bottom-color: var(--amber);
+    color: var(--ink);
+  }
+
+  .drop-zone {
+    border: 1.5px dashed #b9c0d1;
+    transition: all 0.15s ease;
+  }
+  .drop-zone.dragover, .drop-zone.filled {
+    border-color: var(--amber);
+    background: var(--amber-soft);
+  }
+
+  .needs-review {
+    background: var(--flag-soft);
+    border-left: 3px solid var(--flag);
+  }
+
+  ::-webkit-scrollbar { height: 6px; width: 6px; }
+  ::-webkit-scrollbar-thumb { background: #cbd3e0; border-radius: 3px; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- Header -->
+<header class="border-b" style="border-color: var(--paper-line); background: var(--ink);">
+  <div class="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+    <div>
+      <h1 class="font-serif-display text-2xl text-white tracking-tight">ITR-2 Helper</h1>
+      <p class="text-xs text-blue-200 mt-0.5 font-mono tracking-wide">FILING CHEAT SHEET GENERATOR · AY 2025-26</p>
+    </div>
+    <div class="text-right text-xs text-blue-200 hidden sm:block max-w-xs">
+      Not a filing tool. Cross-check every figure against source documents before submitting your return.
+    </div>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-6 py-10">
+
+  <!-- ===================== UPLOAD SECTION ===================== -->
+  <section id="upload-section" class="paper-card rounded-lg p-8">
+    <h2 class="font-serif-display text-xl text-[color:var(--ink)] mb-1">1. Upload your documents</h2>
+    <p class="text-sm text-gray-500 mb-6">Any of the four can be skipped — the cheat sheet will only include schedules for what you provide.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="upload-slot drop-zone rounded-md p-5 cursor-pointer" data-input="form16">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="font-medium text-sm text-[color:var(--ink)]">Form 16 (PDF)</p>
+            <p class="text-xs text-gray-500 mt-1">Salary, exemptions, 80C/80D, TDS</p>
+          </div>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-gray-100 text-gray-500 status-badge">optional</span>
+        </div>
+        <p class="filename text-xs font-mono text-[color:var(--amber)] mt-3 truncate"></p>
+        <input type="file" accept=".pdf" class="hidden" id="input-form16" />
+      </div>
+
+      <div class="upload-slot drop-zone rounded-md p-5 cursor-pointer" data-input="zerodhaPl">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="font-medium text-sm text-[color:var(--ink)]">Zerodha P&amp;L (Excel)</p>
+            <p class="text-xs text-gray-500 mt-1">Tax P&amp;L / Capital Gains report</p>
+          </div>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-gray-100 text-gray-500 status-badge">optional</span>
+        </div>
+        <p class="filename text-xs font-mono text-[color:var(--amber)] mt-3 truncate"></p>
+        <input type="file" accept=".xlsx,.xls" class="hidden" id="input-zerodhaPl" />
+      </div>
+
+      <div class="upload-slot drop-zone rounded-md p-5 cursor-pointer" data-input="iciciPl">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="font-medium text-sm text-[color:var(--ink)]">ICICI Direct P&amp;L (Excel)</p>
+            <p class="text-xs text-gray-500 mt-1">Capital Gains statement export</p>
+          </div>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-gray-100 text-gray-500 status-badge">optional</span>
+        </div>
+        <p class="filename text-xs font-mono text-[color:var(--amber)] mt-3 truncate"></p>
+        <input type="file" accept=".xlsx,.xls" class="hidden" id="input-iciciPl" />
+      </div>
+
+      <div class="upload-slot drop-zone rounded-md p-5 cursor-pointer" data-input="shareStatement">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="font-medium text-sm text-[color:var(--ink)]">Unsold Company Shares</p>
+            <p class="text-xs text-gray-500 mt-1">RSU / ESOP holdings table (Excel/CSV preferred — see tooltip)</p>
+          </div>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-gray-100 text-gray-500 status-badge">optional</span>
+        </div>
+        <p class="text-[11px] text-gray-400 mt-2 leading-snug">Needs a header row: Entity, Country, Vest Date, Shares — add Peak Value / Closing Value / Currency columns if your portal provides them, or peak/closing will need manual entry.</p>
+        <p class="filename text-xs font-mono text-[color:var(--amber)] mt-3 truncate"></p>
+        <input type="file" accept=".xlsx,.xls,.csv,.txt,.pdf" class="hidden" id="input-shareStatement" />
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4 mt-7">
+      <label class="text-sm text-gray-600">Assessment Year</label>
+      <select id="assessment-year" class="text-sm font-mono border rounded px-2 py-1" style="border-color: var(--paper-line);">
+        <option value="2025-26" selected>2025-26</option>
+        <option value="2024-25">2024-25</option>
+      </select>
+      <button id="generate-btn" class="ml-auto bg-[color:var(--ink)] hover:bg-[color:var(--ink-light)] text-white text-sm font-medium px-6 py-2.5 rounded-md transition">
+        Generate ITR-2 Helper Sheet
+      </button>
+    </div>
+    <p id="generate-error" class="text-sm text-[color:var(--flag)] mt-3 hidden"></p>
+  </section>
+
+  <!-- ===================== RESULTS DASHBOARD ===================== -->
+  <section id="results-section" class="mt-10 hidden">
+
+    <div id="warnings-banner" class="hidden mb-6 paper-card rounded-lg needs-review p-4">
+      <p class="text-sm font-medium text-[color:var(--flag)] mb-1">Please review before filing</p>
+      <ul id="warnings-list" class="text-xs text-gray-700 list-disc list-inside space-y-1"></ul>
+    </div>
+
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex gap-6 border-b" style="border-color: var(--paper-line);" id="schedule-tabs"></div>
+      <div class="flex gap-2">
+        <button id="download-pdf" class="text-xs font-medium border rounded-md px-3 py-2 hover:bg-gray-50" style="border-color: var(--paper-line); color: var(--ink);">Download Helper PDF</button>
+        <button id="download-excel" class="text-xs font-medium border rounded-md px-3 py-2 hover:bg-gray-50" style="border-color: var(--paper-line); color: var(--ink);">Download Helper Excel</button>
+      </div>
+    </div>
+
+    <div id="schedule-panels"></div>
+  </section>
+</main>
+
+<footer class="max-w-6xl mx-auto px-6 pb-10 pt-4 text-xs text-gray-400">
+  Figures are computed from the documents you upload and are provided for reference only — this tool does not file your return and is not a substitute for professional tax advice.
+</footer>
+
+<script>
+const API_BASE = ''; // same-origin; change if the frontend is served separately from the Spring Boot backend
+const uploadedFiles = {}; // { form16: File, zerodhaPl: File, iciciPl: File, shareStatement: File }
+let lastCheatSheet = null;
+
+// ---------- Upload zone wiring (click + drag/drop) ----------
+document.querySelectorAll('.upload-slot').forEach(slot => {
+  const key = slot.dataset.input;
+  const input = document.getElementById('input-' + key);
+
+  slot.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => handleFile(key, input.files[0], slot));
+
+  slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('dragover'); });
+  slot.addEventListener('dragleave', () => slot.classList.remove('dragover'));
+  slot.addEventListener('drop', e => {
+    e.preventDefault();
+    slot.classList.remove('dragover');
+    if (e.dataTransfer.files[0]) handleFile(key, e.dataTransfer.files[0], slot);
+  });
+});
+
+function handleFile(key, file, slot) {
+  if (!file) return;
+  uploadedFiles[key] = file;
+  slot.classList.add('filled');
+  slot.querySelector('.filename').textContent = file.name;
+  const badge = slot.querySelector('.status-badge');
+  badge.textContent = 'attached';
+  badge.classList.remove('bg-gray-100', 'text-gray-500');
+  badge.classList.add('bg-[color:var(--amber-soft)]', 'text-[color:var(--amber)]');
+}
+
+// ---------- Generate ----------
+document.getElementById('generate-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('generate-btn');
+  const errorEl = document.getElementById('generate-error');
+  errorEl.classList.add('hidden');
+  btn.disabled = true;
+  btn.textContent = 'Generating…';
+
+  try {
+    const formData = buildFormData();
+    const res = await fetch(`${API_BASE}/api/generate`, { method: 'POST', body: formData });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Something went wrong while processing your documents.' }));
+      throw new Error((err.document ? `[${err.document}] ` : '') + (err.message || 'Processing failed.'));
+    }
+    lastCheatSheet = await res.json();
+    renderCheatSheet(lastCheatSheet);
+  } catch (e) {
+    errorEl.textContent = e.message;
+    errorEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Generate ITR-2 Helper Sheet';
+  }
+});
+
+function buildFormData() {
+  const fd = new FormData();
+  fd.append('assessmentYear', document.getElementById('assessment-year').value);
+  if (uploadedFiles.form16) fd.append('form16', uploadedFiles.form16);
+  if (uploadedFiles.zerodhaPl) fd.append('zerodhaPl', uploadedFiles.zerodhaPl);
+  if (uploadedFiles.iciciPl) fd.append('iciciPl', uploadedFiles.iciciPl);
+  if (uploadedFiles.shareStatement) fd.append('shareStatement', uploadedFiles.shareStatement);
+  return fd;
+}
+
+// ---------- Export downloads (re-submit the same files to /api/export/*) ----------
+async function downloadExport(format, filename) {
+  const formData = buildFormData();
+  const res = await fetch(`${API_BASE}/api/export/${format}`, { method: 'POST', body: formData });
+  if (!res.ok) { alert('Export failed — please regenerate the sheet first.'); return; }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+document.getElementById('download-pdf').addEventListener('click', () => downloadExport('pdf', 'itr2-cheat-sheet.pdf'));
+document.getElementById('download-excel').addEventListener('click', () => downloadExport('excel', 'itr2-cheat-sheet.xlsx'));
+
+// ---------- Rendering ----------
+function money(amount) {
+  if (amount === null || amount === undefined) return null;
+  return '₹' + Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function renderLineRow(line) {
+  const isFlagged = line.needsReview || (line.amount == null && line.textValue == null);
+  const valueDisplay = line.amount != null ? money(line.amount) : (line.textValue != null ? line.textValue : 'NEEDS REVIEW');
+  return `
+    <div class="grid grid-cols-12 gap-3 items-baseline py-3 px-1 border-b ${isFlagged ? 'needs-review pl-3' : ''}" style="border-color: var(--paper-line);">
+      <div class="col-span-2 text-xs font-mono text-gray-400">${line.formFieldRef || ''}</div>
+      <div class="col-span-4 text-sm text-gray-800">${line.label || ''}</div>
+      <div class="col-span-2 text-sm font-mono font-medium ${isFlagged ? 'text-[color:var(--flag)]' : 'text-[color:var(--ink)]'} form-line pb-0.5">${valueDisplay}</div>
+      <div class="col-span-4 text-xs text-gray-500 italic">${line.sourceNote || ''}</div>
+    </div>`;
+}
+
+function renderLineSection(title, lines) {
+  if (!lines || lines.length === 0) return '';
+  return `
+    <div class="mb-8">
+      <h3 class="font-serif-display text-base text-[color:var(--ink)] mb-2">${title}</h3>
+      <div class="grid grid-cols-12 gap-3 text-[11px] uppercase tracking-wide text-gray-400 px-1 pb-2 border-b-2" style="border-color: var(--paper-line);">
+        <div class="col-span-2">Field Ref</div><div class="col-span-4">Label</div><div class="col-span-2">Value</div><div class="col-span-4">Source Note</div>
+      </div>
+      ${lines.map(renderLineRow).join('')}
+    </div>`;
+}
+
+function renderQuarterlyTable(breakdown) {
+  if (!breakdown || breakdown.length === 0) return '';
+  return `
+    <div class="mb-8">
+      <h3 class="font-serif-display text-base text-[color:var(--ink)] mb-2">Accrual/Receipt of Capital Gains (period-wise)</h3>
+      <table class="w-full text-sm">
+        <thead><tr class="text-[11px] uppercase tracking-wide text-gray-400 border-b-2" style="border-color: var(--paper-line);">
+          <th class="text-left font-normal py-2">Period</th><th class="text-left font-normal">STCG (111A)</th><th class="text-left font-normal">LTCG (112A)</th>
+        </tr></thead>
+        <tbody>
+          ${breakdown.map(qb => `<tr class="border-b" style="border-color: var(--paper-line);">
+            <td class="py-2 font-mono text-xs text-gray-600">${qb.periodLabel}</td>
+            <td class="font-mono">${money(qb.stcgAmount)}</td>
+            <td class="font-mono">${money(qb.ltcgAmount)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function renderScripWiseTable(entries) {
+  if (!entries || entries.length === 0) return '';
+  return `
+    <div class="mb-8">
+      <h3 class="font-serif-display text-base text-[color:var(--ink)] mb-2">Schedule 112A — Scrip-wise LTCG</h3>
+      <div class="overflow-x-auto">
+      <table class="w-full text-xs">
+        <thead><tr class="text-[11px] uppercase tracking-wide text-gray-400 border-b-2" style="border-color: var(--paper-line);">
+          <th class="text-left font-normal py-2 pr-3">ISIN</th><th class="text-left font-normal pr-3">Security</th><th class="text-left font-normal pr-3">Broker</th><th class="text-left font-normal pr-3">Segment</th>
+          <th class="text-left font-normal pr-3">Acq. Date</th><th class="text-left font-normal pr-3">Sale Date</th>
+          <th class="text-left font-normal pr-3">Cost</th><th class="text-left font-normal pr-3">Sale Value</th>
+          <th class="text-left font-normal pr-3">FMV 31-Jan-18</th><th class="text-left font-normal">Gain</th>
+        </tr></thead>
+        <tbody>
+          ${entries.map(e => `<tr class="border-b" style="border-color: var(--paper-line);">
+            <td class="py-2 pr-3 font-mono">${e.isin || ''}</td>
+            <td class="pr-3">${e.securityName || ''}</td>
+            <td class="pr-3">${e.broker || ''}</td>
+            <td class="pr-3 text-gray-500">${e.segment || ''}</td>
+            <td class="pr-3 font-mono">${e.acquisitionDate || ''}</td>
+            <td class="pr-3 font-mono">${e.saleDate || ''}</td>
+            <td class="pr-3 font-mono">${money(e.acquisitionCost) || ''}</td>
+            <td class="pr-3 font-mono">${money(e.saleValue) || ''}</td>
+            <td class="pr-3 font-mono ${e.fairMarketValue31Jan2018 == null ? 'text-[color:var(--flag)]' : ''}">${e.fairMarketValue31Jan2018 != null ? money(e.fairMarketValue31Jan2018) : 'verify manually'}</td>
+            <td class="font-mono">${money(e.gain) || ''}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      </div>
+    </div>`;
+}
+
+function renderForeignAssets(fa) {
+  if (!fa || !fa.applicable || !fa.holdings || fa.holdings.length === 0) return '<p class="text-sm text-gray-400">No foreign holdings detected.</p>';
+  return `
+    <p class="text-xs text-gray-500 mb-4">Schedule FA reports on a <strong>calendar year</strong> basis (1 Jan – 31 Dec), not the financial year. Peak/closing values below are only as complete as your uploaded statement — rows flagged in red need manual entry or FX conversion.</p>
+    <div class="overflow-x-auto">
+    <table class="w-full text-xs">
+      <thead><tr class="text-[11px] uppercase tracking-wide text-gray-400 border-b-2" style="border-color: var(--paper-line);">
+        <th class="text-left font-normal py-2 pr-3">Entity</th><th class="text-left font-normal pr-3">Country</th><th class="text-left font-normal pr-3">Code</th>
+        <th class="text-left font-normal pr-3">Acq. Date</th><th class="text-left font-normal pr-3">Shares</th>
+        <th class="text-left font-normal pr-3">Cost (INR)</th><th class="text-left font-normal pr-3">Peak (INR)</th><th class="text-left font-normal pr-3">Closing (INR)</th>
+        <th class="text-left font-normal">Review Note</th>
+      </tr></thead>
+      <tbody>
+        ${fa.holdings.map(h => `<tr class="border-b ${h.needsReview ? 'needs-review' : ''}" style="border-color: var(--paper-line);">
+          <td class="py-2 pr-3">${h.entityName || ''}</td>
+          <td class="pr-3">${h.countryName || ''}</td>
+          <td class="pr-3 font-mono">${h.countryCode || ''}</td>
+          <td class="pr-3 font-mono">${h.acquisitionDate || ''}</td>
+          <td class="pr-3 font-mono">${h.numberOfShares || ''}</td>
+          <td class="pr-3 font-mono">${h.initialInvestmentInr != null ? money(h.initialInvestmentInr) : '—'}</td>
+          <td class="pr-3 font-mono ${h.peakValueDuringYearInr == null ? 'text-[color:var(--flag)]' : ''}">${h.peakValueDuringYearInr != null ? money(h.peakValueDuringYearInr) : 'missing'}</td>
+          <td class="pr-3 font-mono ${h.closingBalanceInr == null ? 'text-[color:var(--flag)]' : ''}">${h.closingBalanceInr != null ? money(h.closingBalanceInr) : 'missing'}</td>
+          <td class="text-[color:var(--flag)] italic">${h.reviewNote || ''}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    </div>`;
+}
+
+const SCHEDULE_DEFS = [
+  { key: 'salary', label: 'Schedule Salary' },
+  { key: 'cg', label: 'Schedule CG' },
+  { key: 'fa', label: 'Schedule FA' },
+  { key: 'al', label: 'Schedule AL' },
+  { key: 'tds', label: 'Schedule TDS1' },
+];
+
+function renderCheatSheet(sheet) {
+  document.getElementById('results-section').classList.remove('hidden');
+
+  // Warnings banner
+  const warningsBanner = document.getElementById('warnings-banner');
+  const warningsList = document.getElementById('warnings-list');
+  if (sheet.warnings && sheet.warnings.length > 0) {
+    warningsList.innerHTML = sheet.warnings.map(w => `<li>${w}</li>`).join('');
+    warningsBanner.classList.remove('hidden');
+  } else {
+    warningsBanner.classList.add('hidden');
+  }
+
+  // Panels content, keyed the same as SCHEDULE_DEFS
+  const panels = {
+    salary: renderLineSection('Schedule Salary', sheet.scheduleSalary?.lines),
+    cg: renderLineSection('Section A — STCG (111A)', sheet.scheduleCG?.sectionA_stcg111A)
+        + renderLineSection('Section B — LTCG (112A)', sheet.scheduleCG?.sectionB_ltcg112A)
+        + renderQuarterlyTable(sheet.scheduleCG?.quarterlyBreakdown)
+        + renderScripWiseTable(sheet.scheduleCG?.scripWise112A),
+    fa: renderForeignAssets(sheet.scheduleFA),
+    al: sheet.scheduleAL?.applicable
+        ? renderLineSection('Schedule AL', sheet.scheduleAL?.movableAssetLines)
+        : '<p class="text-sm text-gray-400">Not required this year — total income is below the ₹50 lakh threshold.</p>',
+    tds: renderLineSection('Schedule TDS1', sheet.scheduleTDS?.tds1Lines),
+  };
+
+  // Only show tabs for schedules that actually have content
+  const availableDefs = SCHEDULE_DEFS.filter(d => panels[d.key] && panels[d.key].trim().length > 0);
+
+  const tabsEl = document.getElementById('schedule-tabs');
+  tabsEl.innerHTML = availableDefs.map((d, i) =>
+    `<button class="schedule-tab text-sm font-medium pb-3 px-1 ${i === 0 ? 'active' : ''}" data-key="${d.key}">${d.label}</button>`
+  ).join('');
+
+  const panelsEl = document.getElementById('schedule-panels');
+  function showPanel(key) {
+    panelsEl.innerHTML = `<div class="paper-card rounded-lg p-8">${panels[key]}</div>`;
+    tabsEl.querySelectorAll('.schedule-tab').forEach(tab => tab.classList.toggle('active', tab.dataset.key === key));
+  }
+  tabsEl.querySelectorAll('.schedule-tab').forEach(tab => tab.addEventListener('click', () => showPanel(tab.dataset.key)));
+  if (availableDefs.length > 0) showPanel(availableDefs[0].key);
+
+  document.getElementById('results-section').scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
